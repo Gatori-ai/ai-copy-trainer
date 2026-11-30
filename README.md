@@ -9,7 +9,7 @@ AI Copy Trainer reads your own writing, writes down the rules of how you sound, 
 
 It writes tweets, threads, LinkedIn posts, Instagram captions, email broadcasts and long-form paragraphs. You can add formats of your own.
 
-<p align="center"><img src="assets/demo.gif" alt="A draft email is edited, a note is added, and two new rules appear under it." width="100%"></p>
+<p align="center"><img src="assets/demo.gif" alt="Voice rules are built, a draft email is edited, a note is added, two new rules appear, and the Use anywhere tab shows the rules ready for Claude Code, Codex, ChatGPT and Gemini." width="100%"></p>
 
 ## Before and after
 
