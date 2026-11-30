@@ -1,4 +1,5 @@
 // The local page. Listens on 127.0.0.1 only.
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -174,7 +175,18 @@ export function startDailyTick({ port }) {
   return timer;
 }
 
-export function serve({ port } = {}) {
+// Opens the page in the default browser. Failure is harmless: the address is printed.
+function openBrowser(url) {
+  const [cmd, args] =
+    process.platform === 'darwin' ? ['open', [url]]
+      : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]
+        : ['xdg-open', [url]];
+  try {
+    spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+  } catch {}
+}
+
+export function serve({ port, open = false } = {}) {
   const config = store.loadConfig();
   const usePort = Number(port || process.env.PORT || config.port);
   store.init();
@@ -185,6 +197,7 @@ export function serve({ port } = {}) {
   server.listen(usePort, '127.0.0.1', () => {
     console.log(`AI Copy Trainer is at http://localhost:${usePort}/`);
     console.log(`Voice folder: ${store.home()}`);
+    if (open) openBrowser(`http://localhost:${usePort}/`);
   });
   server.on('error', (e) => {
     console.error(e.code === 'EADDRINUSE' ? `Port ${usePort} is taken. Run: trainer serve --port <other>` : e.message);

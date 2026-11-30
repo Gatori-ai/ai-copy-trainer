@@ -21,7 +21,7 @@ const HELP = `AI Copy Trainer
   trainer reject <id> --note "..."
   trainer rewrite <id> [--file edited.txt] --note "..."
   trainer daily [--force]                  today's draft, once per day, with a notification
-  trainer serve [--port 4747]              the local page with the New draft button
+  trainer serve [--port 4747] [--open]     the local page with the New draft button
   trainer schedule install [--time 08:00] [--dry-run]
   trainer schedule remove
   trainer check <file>                     mechanical check of any text against the rules
@@ -147,11 +147,11 @@ async function main() {
       config.writer = { provider: 'command', model: null, command: `"${process.execPath}" "${path.join(store.REPO, 'demo', 'writer.mjs')}"` };
       store.saveConfig(config);
       console.log('Demo mode: a sample person, canned drafts, no model. Nothing here is saved.');
-      serve({ port: a.port });
+      serve({ port: a.port, open: Boolean(a.open) });
       break;
     }
     case 'serve':
-      serve({ port: a.port });
+      serve({ port: a.port, open: Boolean(a.open) });
       break;
     case 'schedule': {
       if (a._[0] === 'remove') {
