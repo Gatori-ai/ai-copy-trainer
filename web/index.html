@@ -29,6 +29,11 @@
       <textarea id="s-context"></textarea>
       <label for="s-samples">10 to 20 pieces of your own writing. Put a line with three dashes (---) between pieces.</label>
       <textarea id="s-samples" style="min-height:260px" placeholder="A post that did well&#10;---&#10;An email a friend replied to&#10;---&#10;A voice note transcript"></textarea>
+      <div class="row">
+        <label class="filebtn">Add files<input type="file" id="s-files" multiple accept=".txt,.md,.markdown,text/plain,text/markdown"></label>
+        <button type="button" class="speak" data-target="s-samples" hidden>Speak a sample</button>
+      </div>
+      <p class="hint">Text and Markdown files work, one piece per file. You can also drop them on the box.</p>
       <p class="hint" id="s-have"></p>
       <label>What the daily draft rotates through</label>
       <div class="checks" id="s-formats"></div>
@@ -47,6 +52,7 @@
       <button role="tab" data-tab="rules" aria-selected="false">Rules</button>
       <button role="tab" data-tab="topics" aria-selected="false">Topics</button>
       <button role="tab" data-tab="log" aria-selected="false">Rule changes</button>
+      <button role="tab" data-tab="export" aria-selected="false">Use anywhere</button>
     </div>
     <div id="tab-drafts"></div>
     <div id="tab-rules" hidden>
@@ -59,6 +65,12 @@
       <div class="row"><button id="t-save">Save topics</button></div>
     </div>
     <div id="tab-log" hidden><pre id="l-text"></pre></div>
+    <div id="tab-export" hidden>
+      <p class="hint">Your rules as one prompt. Paste it into a Claude Project&#39;s instructions, a custom GPT, a Gemini Gem, or any tool that takes instructions, and that tool writes like you too. Copy it again after your rules change.</p>
+      <textarea class="mono" id="x-text" readonly aria-label="Your rules as one prompt"></textarea>
+      <div class="row"><button class="primary" id="x-copy">Copy</button><button id="x-save">Save as voice/PROMPT.md</button></div>
+      <p class="hint" id="x-size"></p>
+    </div>
   </section>
 </main>
 <footer>
@@ -142,6 +154,9 @@
       $('t-text').value = state.topics;
     }
     $('l-text').textContent = state.log;
+    $('x-text').value = state.prompt || '';
+    $('x-size').textContent = !state.prompt ? '' : state.prompt.length.toLocaleString() + ' characters.' +
+      (state.prompt.length > 8000 ? ' That is over the 8,000 a custom GPT\u2019s instructions box holds. For a GPT, save it as voice/PROMPT.md and upload the file as knowledge.' : '');
     renderDrafts();
   }
 
@@ -188,7 +203,7 @@
         text,
         d.problems && d.problems.length ? el('div', { class: 'flag', text: 'Still flagged: ' + d.problems.map(function (x) { return x.term; }).join(', ') }) : null,
         el('label', { text: 'Feedback' }),
-        note,
+        el('div', { class: 'notebar' }, [note, speakButton(note, 'Speak')]),
         el('div', { class: 'row' }, [
           el('button', { class: 'primary', text: 'Accept', on: { click: act('accept') } }),
           el('button', { text: 'Rewrite it', on: { click: act('rewrite') } }),
@@ -229,6 +244,71 @@
     await api('/api/draft', { format: $('d-format').value, topic: $('d-topic').value }, 'Writing a draft');
     $('d-topic').value = '';
     await load();
+  });
+
+  // Dictation, where the browser offers it. Hidden everywhere else.
+  var Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function speakButton(target, label) {
+    if (!Speech) return null;
+    var b = el('button', { type: 'button', class: 'speak', text: label, title: 'Dictate. Your browser\u2019s speech service turns it into text.' });
+    var rec = null;
+    b.addEventListener('click', function () {
+      if (rec) { rec.stop(); return; }
+      rec = new Speech();
+      rec.continuous = true;
+      rec.interimResults = false;
+      rec.lang = navigator.language || 'en-US';
+      rec.onresult = function (e) {
+        for (var i = e.resultIndex; i < e.results.length; i += 1) {
+          if (!e.results[i].isFinal) continue;
+          var said = e.results[i][0].transcript.trim();
+          if (said) target.value = (target.value && !/\s$/.test(target.value) ? target.value + ' ' : target.value) + said;
+        }
+      };
+      rec.onerror = function (e) { say('Dictation stopped: ' + e.error, true); };
+      rec.onend = function () { rec = null; b.textContent = label; b.classList.remove('on'); };
+      rec.start();
+      b.textContent = 'Stop';
+      b.classList.add('on');
+    });
+    return b;
+  }
+  document.querySelectorAll('button.speak[data-target]').forEach(function (b) {
+    var made = speakButton($(b.dataset.target), b.textContent);
+    if (made) b.replaceWith(made);
+  });
+
+  // Sample files, chosen or dropped, are added to the box with dividers.
+  function addFiles(files) {
+    var list = Array.prototype.filter.call(files, function (f) { return /\.(txt|md|markdown)$/i.test(f.name) || /^text\//.test(f.type); });
+    if (!list.length) { say('Only text and Markdown files can be read here.', true); return; }
+    Promise.all(list.map(function (f) { return f.text(); })).then(function (texts) {
+      var box = $('s-samples');
+      var parts = box.value.trim() ? [box.value.trim()] : [];
+      texts.forEach(function (t) { if (t.trim()) parts.push(t.trim()); });
+      box.value = parts.join('\n---\n');
+      say(list.length + ' file(s) added.');
+      setTimeout(function () { say(''); }, 2500);
+    });
+  }
+  $('s-files').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; });
+  $('s-samples').addEventListener('dragover', function (e) { e.preventDefault(); });
+  $('s-samples').addEventListener('drop', function (e) {
+    if (!e.dataTransfer.files.length) return;
+    e.preventDefault();
+    addFiles(e.dataTransfer.files);
+  });
+
+  $('x-copy').addEventListener('click', function () {
+    var t = $('x-text');
+    var done = function () { say('Copied. Paste it into your AI tool\u2019s instructions.'); setTimeout(function () { say(''); }, 3000); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(done, function () { t.select(); document.execCommand('copy'); done(); });
+    else { t.select(); document.execCommand('copy'); done(); }
+  });
+  $('x-save').addEventListener('click', async function () {
+    var r = await api('/api/export', {}, 'Saving');
+    say('Saved to ' + r.file);
+    setTimeout(function () { say(''); }, 4000);
   });
 
   $('r-save').addEventListener('click', async function () {
