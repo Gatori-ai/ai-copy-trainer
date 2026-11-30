@@ -73,7 +73,9 @@ export function createServer({ complete } = {}) {
       context: read(p.context()),
       log: read(p.log()),
       topics: read(p.topics()),
+      prompt: store.hasFoundation() ? engine.exportPrompt().text : '',
     }),
+    'POST /api/export': async () => engine.exportPrompt({ save: true }),
     'POST /api/setup': async (b) => {
       const config = store.loadConfig();
       store.init({ name: b.name });

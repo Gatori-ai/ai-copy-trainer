@@ -25,8 +25,9 @@ const HELP = `AI Copy Trainer
   trainer schedule install [--time 08:00] [--dry-run]
   trainer schedule remove
   trainer check <file>                     mechanical check of any text against the rules
+  trainer export [--print]                 voice/PROMPT.md: your rules as one prompt for any AI tool
   trainer status
-  trainer demo [--port 4747]             try the page with a sample person and no model
+  trainer demo [--port 4747]               try the page with a sample person and no model
 
 Formats: ${safeFormats()}
 `;
@@ -171,6 +172,15 @@ async function main() {
       if (!found.length) console.log('Mechanical pass clean. The sentence shapes in rules/ai-tells.md still need a read.');
       for (const f of found) console.log(`${f.kind}: ${f.term} (${f.count}). ${f.fix}`);
       process.exitCode = found.length ? 1 : 0;
+      break;
+    }
+    case 'export': {
+      const r = engine.exportPrompt({ save: true });
+      if (a.print) process.stdout.write(r.text);
+      else {
+        console.log(`Wrote ${r.file} (${r.chars} characters).`);
+        console.log('Paste it into a Claude Project, a custom GPT, a Gemini Gem, or any tool that takes instructions. Export again after your rules change.');
+      }
       break;
     }
     case 'status': {

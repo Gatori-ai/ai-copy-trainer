@@ -184,6 +184,17 @@ test('schedule plan is a valid job for this platform', () => {
   assert.throws(() => schedule.plan({ time: '25:00' }), /not a time/);
 });
 
+test('export makes one prompt from the rules and the shipped tells', () => {
+  const r = engine.exportPrompt();
+  assert.match(r.text, /^# Write as Test Person/);
+  assert.match(r.text, /<voice_rules>[\s\S]*## Rhythm[\s\S]*<\/voice_rules>/);
+  assert.match(r.text, /<ai_tells>[\s\S]*delve[\s\S]*<\/ai_tells>/);
+  assert.doesNotMatch(r.text, /anti-ai-lint|node bin\/trainer|Load this file before writing/);
+  assert.ok(!fs.existsSync(store.p.prompt()));
+  engine.exportPrompt({ save: true });
+  assert.equal(store.read(store.p.prompt()), r.text);
+});
+
 test('the page server: state, draft, feedback, and refusal of cross-site posts', async () => {
   const server = createServer({ complete: fake });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -194,6 +205,8 @@ test('the page server: state, draft, feedback, and refusal of cross-site posts',
     const page = await fetch(base + '/');
     assert.match(await page.text(), /AI Copy Trainer/);
     const state = await (await fetch(base + '/api/state')).json();
+    assert.match(state.prompt, /<voice_rules>/);
+    assert.equal((await (await post('/api/export', {})).json()).chars, state.prompt.length);
     assert.equal(state.status.foundation, true);
 
     const made = await (await post('/api/draft', { format: 'tweet', topic: '<script>alert(1)</script>' })).json();

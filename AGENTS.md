@@ -94,7 +94,7 @@ One new draft every day, and a message that says it is ready.
 
 ## Using the rules elsewhere
 
-`voice/VOICE.md` and `rules/ai-tells.md` are plain files. Any other project or agent that writes for this person loads both before drafting. To check any text mechanically: `node bin/trainer.mjs check <file>`.
+`voice/VOICE.md` and `rules/ai-tells.md` are plain files. Any other project or agent that writes for this person loads both before drafting. For a tool that cannot read this folder (a Claude Project, a custom GPT, a Gemini Gem), run `node bin/trainer.mjs export`: it writes both into `voice/PROMPT.md` as one prompt to paste into that tool's instructions. Offer this once the rules have settled after the first week of feedback. To check any text mechanically: `node bin/trainer.mjs check <file>`.
 
 ## Boundaries
 
@@ -107,7 +107,7 @@ One new draft every day, and a message that says it is ready.
 | Path | What it is |
 |---|---|
 | `bin/trainer.mjs` | The command line. One `case` per command |
-| `src/engine.mjs` | The four steps: `foundation`, `draft`, `feedback`, `daily`. All prompts live here |
+| `src/engine.mjs` | The four steps: `foundation`, `draft`, `feedback`, `daily`, plus `exportPrompt`. All prompts live here |
 | `src/store.mjs` | Every read and write of `voice/`. `applyOps` changes `VOICE.md` one rule line at a time |
 | `src/writer.mjs` | Sends a prompt to a model: a custom command, `claude`, `codex`, or the Claude API |
 | `src/lint.mjs` | The mechanical check against `rules/ai-tells.json` and the person's own bans |

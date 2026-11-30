@@ -19,6 +19,7 @@ export const p = {
   topics: () => path.join(home(), 'topics.md'),
   samples: () => path.join(home(), 'samples'),
   drafts: () => path.join(home(), 'drafts'),
+  prompt: () => path.join(home(), 'PROMPT.md'),
 };
 
 export const SECTIONS = [

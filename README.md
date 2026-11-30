@@ -41,6 +41,8 @@ Open http://localhost:4747. Paste your writing, press **Build my voice rules**, 
 
 The agent interviews you, collects your samples, writes your rules and gives you a first draft. Keep one project or chat for this. Each time you come back it shows you the waiting draft, takes your feedback and updates the rules.
 
+**Use your rules in ChatGPT, Claude or Gemini.** Once your rules exist, the **Use anywhere** tab on the page gives you one prompt with a Copy button. Paste it into a Claude Project's instructions, a custom GPT or a Gemini Gem, and that tool writes like you too. From the command line: `node bin/trainer.mjs export` writes the same prompt to `voice/PROMPT.md`.
+
 ## How it learns
 
 <p align="center">
@@ -88,6 +90,7 @@ Other ways to be notified:
 | `node bin/trainer.mjs daily` | Today's draft, once per day, with a notification |
 | `node bin/trainer.mjs schedule install` and `remove` | The daily job |
 | `node bin/trainer.mjs check some-text.md` | Check any text against the rules |
+| `node bin/trainer.mjs export` | Write `voice/PROMPT.md`: your rules as one prompt for any AI tool (`--print` sends it to the screen) |
 | `node bin/trainer.mjs status` | Where things stand, as JSON |
 
 Formats: `tweet`, `thread`, `linkedin-post`, `instagram-caption`, `email-broadcast`, `long-form`. Add your own under `customFormats` in `voice/config.json`.
@@ -107,13 +110,14 @@ voice/
   VOICE.md       your rules
   drafts/        every draft and what it taught
   LOG.md         every rule change
+  PROMPT.md      your rules as one prompt, after "trainer export"
   topics.md      your idea queue
   config.json    formats, daily time, writer, notifications
 ```
 
 `voice/VOICE.md` is plain text. Load it, with `rules/ai-tells.md`, in any other tool that writes for you.
 
-The page listens on your own computer only. Your writing goes to the model that writes the drafts and nowhere else. `voice/` is listed in `.gitignore`, so your writing stays out of this repository and out of any fork of it. To keep a history of your rules, put `voice/` in a private repository of its own, or point `VOICE_HOME` at a folder that already is one.
+The page listens on your own computer only. Your writing goes to the model that writes the drafts and nowhere else. The Speak buttons, shown in browsers that offer dictation, send your voice to the browser's own speech service (Google's, in Chrome) to turn it into text. `voice/` is listed in `.gitignore`, so your writing stays out of this repository and out of any fork of it. To keep a history of your rules, put `voice/` in a private repository of its own, or point `VOICE_HOME` at a folder that already is one.
 
 ## Repository map
 

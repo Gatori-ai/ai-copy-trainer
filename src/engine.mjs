@@ -316,3 +316,39 @@ export function status() {
     total: drafts.length,
   };
 }
+
+// ---- export ----
+
+// One paste-ready block for tools that never see this folder: a Claude Project,
+// a custom GPT, a Gemini Gem, or any system prompt. Built fresh from the files.
+export function exportPrompt({ save = false } = {}) {
+  if (!store.hasFoundation()) {
+    throw new Error('No voice/VOICE.md yet. Build the foundation first, then export.');
+  }
+  const name = store.loadConfig().name || 'this person';
+  const shipped = tells()
+    .split('\n')
+    .filter((line) => !line.startsWith('<!--') && !line.startsWith('The same list lives in'))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const text = `# Write as ${name}
+
+You write for ${name}, in their voice. Follow the voice rules below from the first word of every piece. A rule under "Learned from edits" wins over an older rule. Avoid every habit in the AI tells list, except one listed under "Allowed exceptions" in the voice rules. Use only facts ${name} gives you; where a needed fact is missing, write [FILL IN: what is needed].
+
+<voice_rules>
+${read(p.voice())
+  .split('\n')
+  .filter((line) => !line.startsWith('Load this file before writing'))
+  .join('\n')
+  .replace(/\n{3,}/g, '\n\n')
+  .trim()}
+</voice_rules>
+
+<ai_tells>
+${shipped}
+</ai_tells>
+`;
+  if (save) write(p.prompt(), text);
+  return { text, file: p.prompt(), chars: text.length };
+}
