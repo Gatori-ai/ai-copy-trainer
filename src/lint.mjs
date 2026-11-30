@@ -22,7 +22,7 @@ export function straighten(text) {
 }
 
 export function loadTells() {
-  return JSON.parse(read(path.join(REPO, 'rules', 'ai-tells.json')));
+  return JSON.parse(read(path.join(REPO, 'rules', 'anti-ai-writing.json')));
 }
 
 export function lint(text, voiceText = read(p.voice())) {

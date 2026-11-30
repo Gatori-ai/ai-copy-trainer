@@ -188,11 +188,28 @@ test('export makes one prompt from the rules and the shipped tells', () => {
   const r = engine.exportPrompt();
   assert.match(r.text, /^# Write as Test Person/);
   assert.match(r.text, /<voice_rules>[\s\S]*## Rhythm[\s\S]*<\/voice_rules>/);
-  assert.match(r.text, /<ai_tells>[\s\S]*delve[\s\S]*<\/ai_tells>/);
-  assert.doesNotMatch(r.text, /anti-ai-lint|node bin\/trainer|Load this file before writing/);
+  assert.match(r.text, /<anti_ai_rules>[\s\S]*delve[\s\S]*Sentence shapes[\s\S]*<\/anti_ai_rules>/);
+  assert.doesNotMatch(r.text, /anti-ai-lint|also live in|Load this file before writing/);
   assert.ok(!fs.existsSync(store.p.prompt()));
   engine.exportPrompt({ save: true });
   assert.equal(store.read(store.p.prompt()), r.text);
+});
+
+test('connect adds one block to an agent file and replaces it on a second run', () => {
+  const file = path.join(store.home(), 'CLAUDE.md');
+  fs.writeFileSync(file, '# Mine\n\nKeep this.\n');
+  engine.connectInto(file);
+  const again = engine.connectInto(file);
+  const text = fs.readFileSync(file, 'utf8');
+  assert.equal(again.replaced, true);
+  assert.equal(text.match(/ai-copy-trainer:start/g).length, 1);
+  assert.match(text, /^# Mine\n\nKeep this\.\n\n<!-- ai-copy-trainer:start -->/);
+  assert.ok(text.includes(`@${store.p.voice()}`));
+  assert.match(text, /@\S+rules\/anti-ai-writing\.md/);
+  const agents = engine.connectInto(path.join(store.home(), 'AGENTS.md'));
+  assert.equal(agents.kind, 'agents');
+  assert.doesNotMatch(agents.block, /^@/m);
+  assert.ok(fs.existsSync(path.join(store.REPO, 'rules', 'anti-ai-writing.md')));
 });
 
 test('the page server: state, draft, feedback, and refusal of cross-site posts', async () => {

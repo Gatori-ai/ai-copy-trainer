@@ -7,7 +7,7 @@ import { complete as realComplete } from './writer.mjs';
 
 const { p, read, write, REPO } = store;
 
-const tells = () => read(path.join(REPO, 'rules', 'ai-tells.md'));
+const tells = () => read(path.join(REPO, 'rules', 'anti-ai-writing.md'));
 
 function tag(text, name) {
   const m = String(text).match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`, 'i'));
@@ -49,20 +49,20 @@ ${samples.map((s, i) => `<sample n="${i + 1}" file="${s.name}">\n${clip(s.text, 
 </samples>
 
 ${existing ? `<current_rules>\n${existing}\n</current_rules>\n\nRules already exist. Keep every rule under "Learned from edits" and "Allowed exceptions" word for word, and keep any other rule the samples do not contradict.\n` : ''}
-<ai_tells>
+<anti_ai_rules>
 ${tells()}
-</ai_tells>
+</anti_ai_rules>
 
 Extract, do not invent. Every rule must come from something the samples show, and the rules for Rhythm, Words I use and Signature moves each carry a short quote from a sample as evidence. Fill these sections:
 
 - Rhythm: usual sentence length, where paragraphs break, whether points are built up to or stated first.
 - Words I use: the 15 to 25 words and phrases that recur, spelled exactly as written, slang and profanity included.
-- Words I never use: words this person would plainly never say, judged from the samples, that ai_tells does not already list. Put each word in backticks, one per line. Five to fifteen is enough.
+- Words I never use: words this person would plainly never say, judged from the samples, that anti_ai_rules does not already list. Put each word in backticks, one per line. Five to fifteen is enough.
 - Signature moves: 3 to 5 recurring patterns (how pieces open, how questions are used, how objections are handled).
 - Humor: whether there is any, and its kind.
 - How I sell: what the samples show about asking for something. Write "No samples show this yet." if none do.
 - By format: any difference between short and long pieces that the samples show.
-- Allowed exceptions: any item from ai_tells that this person plainly uses in the samples (for example exclamation marks). Put each in backticks. Leave empty if none.
+- Allowed exceptions: any item from anti_ai_rules that this person plainly uses in the samples (for example exclamation marks). Put each in backticks. Leave empty if none.
 - Learned from edits: leave empty unless current rules already have entries.
 
 Write rules as instructions a writer can follow, one per bullet line starting with "- ".
@@ -107,9 +107,9 @@ function draftPrompt({ fmt, topic, note, previous }) {
 ${read(p.voice())}
 </voice_rules>
 
-<ai_tells>
+<anti_ai_rules>
 ${tells()}
-</ai_tells>
+</anti_ai_rules>
 
 <context>
 ${read(p.context()).trim() || '(none given)'}
@@ -124,7 +124,7 @@ Format: ${fmt.guide}
 
 ${topic ? `Topic: ${topic}` : `Pick the topic yourself from the subjects in the context. Avoid these recent topics:\n${recent || '(none yet)'}`}
 ${previous ? `\nThis replaces an earlier draft the person sent back.\n<earlier_draft>\n${previous}\n</earlier_draft>\n` : ''}${note ? `\nTheir note on what to change:\n<note>\n${note}\n</note>\n` : ''}
-The voice rules win over every default you have. Where a rule under "Learned from edits" conflicts with an older rule, the learned rule wins. Draft in the voice from the first word. Then read every sentence against the sentence shapes in ai_tells and rewrite any that match, unless the voice rules allow it. Use only facts found in the context or the samples; where a needed fact is missing, write [FILL IN: what is needed].
+The voice rules win over every default you have. Where a rule under "Learned from edits" conflicts with an older rule, the learned rule wins. Draft in the voice from the first word. Then read every sentence against the sentence shapes in anti_ai_rules and rewrite any that match, unless the voice rules allow it. Use only facts found in the context or the samples; where a needed fact is missing, write [FILL IN: what is needed].
 
 Return exactly:
 <topic>the topic in under ten words</topic>
@@ -328,13 +328,13 @@ export function exportPrompt({ save = false } = {}) {
   const name = store.loadConfig().name || 'this person';
   const shipped = tells()
     .split('\n')
-    .filter((line) => !line.startsWith('<!--') && !line.startsWith('The same list lives in'))
+    .filter((line) => !line.startsWith('<!--') && !line.startsWith('The punctuation, words and phrases below also live in'))
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   const text = `# Write as ${name}
 
-You write for ${name}, in their voice. Follow the voice rules below from the first word of every piece. A rule under "Learned from edits" wins over an older rule. Avoid every habit in the AI tells list, except one listed under "Allowed exceptions" in the voice rules. Use only facts ${name} gives you; where a needed fact is missing, write [FILL IN: what is needed].
+You write for ${name}, in their voice. Follow the voice rules below from the first word of every piece. A rule under "Learned from edits" wins over an older rule. Follow the anti-AI writing rules as well; a habit listed under "Allowed exceptions" in the voice rules is allowed. Use only facts ${name} gives you; where a needed fact is missing, write [FILL IN: what is needed].
 
 <voice_rules>
 ${read(p.voice())
@@ -345,10 +345,48 @@ ${read(p.voice())
   .trim()}
 </voice_rules>
 
-<ai_tells>
+<anti_ai_rules>
 ${shipped}
-</ai_tells>
+</anti_ai_rules>
 `;
   if (save) write(p.prompt(), text);
   return { text, file: p.prompt(), chars: text.length };
+}
+
+// ---- connect ----
+
+// A block for someone's CLAUDE.md or AGENTS.md that points at their voice rules
+// and the anti-AI writing rules, so every agent session writes in their voice.
+// Claude Code loads "@/path" lines itself; every agent is also told where to read them.
+const START = '<!-- ai-copy-trainer:start -->';
+const END = '<!-- ai-copy-trainer:end -->';
+
+export function connectBlock({ kind = 'claude' } = {}) {
+  const voice = p.voice();
+  const rules = path.join(REPO, 'rules', 'anti-ai-writing.md');
+  const lead = `## Writing in my voice
+
+Before writing anything a reader will see (posts, emails, pages, captions, scripts), follow my voice rules and the anti-AI writing rules. My voice rules win any conflict between the two.`;
+  const files = `- Voice rules: \`${voice}\`\n- Anti-AI writing rules: \`${rules}\``;
+  // Claude Code asks once before importing a file from outside the project, and a
+  // run with no one to ask skips the import. The read instruction covers that case.
+  const body =
+    kind === 'claude'
+      ? `${lead}\n\n@${voice}\n@${rules}\n\nIf the text of these two files is not already in your context, read them before writing:\n\n${files}`
+      : `${lead} Read both files first:\n\n${files}`;
+  return `${START}\n${body}\n${END}\n`;
+}
+
+export function connectInto(file, { kind } = {}) {
+  const target = path.resolve(file);
+  const k = kind || (/claude\.md$/i.test(target) ? 'claude' : 'agents');
+  const block = connectBlock({ kind: k });
+  const old = read(target);
+  const at = old.indexOf(START);
+  const stop = old.indexOf(END);
+  let next;
+  if (at !== -1 && stop > at) next = old.slice(0, at) + block + old.slice(stop + END.length).replace(/^\n/, '');
+  else next = old ? `${old.replace(/\n*$/, '\n\n')}${block}` : block;
+  write(target, next);
+  return { file: target, kind: k, replaced: at !== -1, block };
 }

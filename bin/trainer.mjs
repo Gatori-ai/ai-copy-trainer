@@ -25,6 +25,8 @@ const HELP = `AI Copy Trainer
   trainer schedule install [--time 08:00] [--dry-run]
   trainer schedule remove
   trainer check <file>                     mechanical check of any text against the rules
+  trainer connect [--into CLAUDE.md|AGENTS.md] [--for claude|agents]
+                                           point an agent's instruction file at your rules
   trainer export [--print]                 voice/PROMPT.md: your rules as one prompt for any AI tool
   trainer status
   trainer demo [--port 4747]               try the page with a sample person and no model
@@ -169,9 +171,24 @@ async function main() {
     case 'check': {
       const text = fs.readFileSync(String(a._[0]), 'utf8');
       const found = lint(text);
-      if (!found.length) console.log('Mechanical pass clean. The sentence shapes in rules/ai-tells.md still need a read.');
+      if (!found.length) console.log('Mechanical pass clean. The sentence shapes in rules/anti-ai-writing.md still need a read.');
       for (const f of found) console.log(`${f.kind}: ${f.term} (${f.count}). ${f.fix}`);
       process.exitCode = found.length ? 1 : 0;
+      break;
+    }
+    case 'connect': {
+      const kind = a.for === 'agents' || a.for === 'claude' ? a.for : undefined;
+      if (!store.hasFoundation()) console.error(`Note: ${store.p.voice()} does not exist yet. Build your rules first; the block points at that path.`);
+      if (typeof a.into === 'string') {
+        const r = engine.connectInto(a.into, { kind });
+        console.log(`${r.replaced ? 'Updated' : 'Added'} the "Writing in my voice" block in ${r.file}.`);
+        console.log(r.kind === 'claude'
+          ? 'Claude Code now loads your voice rules and the anti-AI writing rules in every session that reads this file. The first time, it asks to allow the import; say yes.'
+          : 'Agents that read this file are told to read your voice rules and the anti-AI writing rules before writing.');
+      } else {
+        process.stdout.write(engine.connectBlock({ kind: kind || 'claude' }));
+        console.error('\nPaste this into a CLAUDE.md or AGENTS.md, or run: trainer connect --into ~/.claude/CLAUDE.md');
+      }
       break;
     }
     case 'export': {

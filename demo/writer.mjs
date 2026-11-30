@@ -11,7 +11,7 @@ process.stdin.on('end', () => {
     return out(`<voice_md>
 # Voice rules: Maya
 
-Load this file before writing anything a reader will see. \`rules/ai-tells.md\` applies as well; a tell listed under "Allowed exceptions" below is allowed.
+Load this file before writing anything a reader will see. \`rules/anti-ai-writing.md\` applies as well; a habit listed under "Allowed exceptions" below is allowed.
 
 ## Rhythm
 

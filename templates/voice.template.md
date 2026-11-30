@@ -1,6 +1,6 @@
 # Voice rules: NAME
 
-Load this file before writing anything a reader will see. `rules/ai-tells.md` applies as well; a tell listed under "Allowed exceptions" below is allowed.
+Load this file before writing anything a reader will see. `rules/anti-ai-writing.md` applies as well; a habit listed under "Allowed exceptions" below is allowed.
 
 ## Rhythm
 
