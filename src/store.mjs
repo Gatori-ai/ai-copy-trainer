@@ -46,7 +46,8 @@ const DEFAULT_CONFIG = {
 
 export function read(file, fallback = '') {
   try {
-    return fs.readFileSync(file, 'utf8');
+    // Windows checkouts and editors may write CRLF; every parser here expects LF.
+    return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   } catch {
     return fallback;
   }

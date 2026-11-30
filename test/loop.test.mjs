@@ -204,7 +204,7 @@ test('connect adds one block to an agent file and replaces it on a second run', 
   assert.equal(again.replaced, true);
   assert.equal(text.match(/ai-copy-trainer:start/g).length, 1);
   assert.match(text, /^# Mine\n\nKeep this\.\n\n<!-- ai-copy-trainer:start -->/);
-  assert.ok(text.includes(`@${store.p.voice()}`));
+  assert.ok(text.includes(`@${store.p.voice().replace(/\\/g, '/')}`));
   assert.match(text, /@\S+rules\/anti-ai-writing\.md/);
   const agents = engine.connectInto(path.join(store.home(), 'AGENTS.md'));
   assert.equal(agents.kind, 'agents');

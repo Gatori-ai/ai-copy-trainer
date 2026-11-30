@@ -362,8 +362,9 @@ const START = '<!-- ai-copy-trainer:start -->';
 const END = '<!-- ai-copy-trainer:end -->';
 
 export function connectBlock({ kind = 'claude' } = {}) {
-  const voice = p.voice();
-  const rules = path.join(REPO, 'rules', 'anti-ai-writing.md');
+  // Forward slashes work in Claude Code imports and in paths on every system.
+  const voice = p.voice().replace(/\\/g, '/');
+  const rules = path.join(REPO, 'rules', 'anti-ai-writing.md').replace(/\\/g, '/');
   const lead = `## Writing in my voice
 
 Before writing anything a reader will see (posts, emails, pages, captions, scripts), follow my voice rules and the anti-AI writing rules. My voice rules win any conflict between the two.`;
