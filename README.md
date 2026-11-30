@@ -11,6 +11,63 @@ It writes tweets, threads, LinkedIn posts, Instagram captions, email broadcasts 
 
 <p align="center"><img src="assets/demo.gif" alt="A draft email is edited, a note is added, and two new rules appear under it." width="100%"></p>
 
+## Before and after
+
+The same request, sent to the same model (Claude) twice on 2026-11-30: write an Instagram caption announcing this tool. The first time with no rules. The second time with the rules AI Copy Trainer built for [Nathaniel Solace](https://gatori.ai) from 16 of his own captions, loaded through `trainer export`. Both are first takes, unedited.
+
+**Plain Claude**
+
+> 30 days. 30 free, open-source AI tools. One every day.
+>
+> Day 1: AI Copy Trainer 🧠
+>
+> Most AI writing sounds like… AI. This one learns to sound like you.
+>
+> Here's how it works:
+> → It reads your own posts
+> → It writes down the rules of how you actually sound
+> → Every time you edit one of its drafts, it updates those rules
+>
+> The more you use it, the more it writes like you.
+>
+> Free. Open-source. Yours to keep.
+>
+> Comment OPEN and I'll send you the link 👇
+>
+> Follow along. 29 more tools coming.
+>
+> #AI #OpenSource #AITools #Copywriting #ContentCreation #CreatorTools #30DayChallenge
+
+**Claude with his trained rules**
+
+> Comment "OPEN" and I'll send you the link to today's free tool.
+>
+> For the next 30 days I'm giving away one free, open-source AI tool a day.
+>
+> Day 1 is AI Copy Trainer.
+>
+> It reads your own posts and writes down the rules of how you sound.
+>
+> Then every time you edit one of its drafts, it updates those rules.
+>
+> Most people think AI writing means generic writing. You type a prompt and get back something that sounds like nobody in particular.
+>
+> That's not what this is.
+>
+> The edits are where it learns. You cut a word you'd never say. You break up a sentence that runs too long. It writes that down as a rule and keeps it for next time.
+>
+> Before you grab it, try this tonight.
+>
+> Open your last ten posts and write down the words you keep using without thinking about it. Then write down the ones you'd never be caught dead saying.
+>
+> That list is the start of your voice on paper.
+>
+> Day 2 drops tomorrow.
+>
+> Comment "OPEN" and I'll send you the link.
+
+The plain version leans on the habits readers spot: an ellipsis for drama, three-beat lines ("Free. Open-source. Yours to keep."), emoji and a hashtag block. The trained version opens on the ask, as his captions do, and gives the reader something to do tonight. It still carries one habit the rules ban, "That's not what this is." Cutting that line in the trainer is the edit that becomes a new rule.
+
 | If you are | Start with |
 |---|---|
 | A person who wants to try it | [Quick start](#quick-start), or the about page at `/about` once the page is running |
@@ -19,7 +76,17 @@ It writes tweets, threads, LinkedIn posts, Instagram captions, email broadcasts 
 
 ## Quick start
 
-You need Node 20 or later.
+You need [Node](https://nodejs.org) 20 or later, and one of Claude Code, Codex, or an Anthropic API key to write the drafts.
+
+**With an agent, in one line.** In Claude Code or Codex, say:
+
+> Clone https://github.com/Gatori-ai/ai-copy-trainer into my home folder, then read its AGENTS.md and start.
+
+The agent sets everything up, interviews you and writes your first draft.
+
+**With no terminal.** On this page, press **Code**, then **Download ZIP**, and unzip it. Double-click **Start AI Copy Trainer.command** on a Mac or **Start AI Copy Trainer.cmd** on Windows. The page opens in your browser; keep the small window open while you use it. The first time, a Mac may say it cannot check the file: open System Settings, then Privacy & Security, and press **Open Anyway**.
+
+**From a terminal.**
 
 **Look around first, with a sample person and no AI account:**
 
@@ -30,10 +97,10 @@ node bin/trainer.mjs demo
 **Use it for yourself, on the local page.** You need one of Claude Code, Codex, or an Anthropic API key.
 
 ```
-node bin/trainer.mjs serve
+node bin/trainer.mjs serve --open
 ```
 
-Open http://localhost:4747. Paste your writing, press **Build my voice rules**, then press **New draft** whenever you want one. Edit the text in place, add a note, and choose Accept, Rewrite it or Reject.
+The page opens at http://localhost:4747. Paste your writing, press **Build my voice rules**, then press **New draft** whenever you want one. Edit the text in place, add a note, and choose Accept, Rewrite it or Reject.
 
 **Use it inside your agent.** Open this folder in Claude Code, Codex, or any agent that reads files, and say:
 
@@ -100,7 +167,7 @@ Other ways to be notified:
 | Command | What it does |
 |---|---|
 | `node bin/trainer.mjs demo` | The page with a sample person and canned drafts |
-| `node bin/trainer.mjs serve` | The page for your own voice folder |
+| `node bin/trainer.mjs serve --open` | The page for your own voice folder, opened in your browser |
 | `node bin/trainer.mjs init --name "Your Name"` | Create the `voice/` folder |
 | `node bin/trainer.mjs foundation` | Build `voice/VOICE.md` from `context.md` and `samples/` |
 | `node bin/trainer.mjs draft --format email-broadcast --topic "..."` | Write one draft now |
@@ -145,6 +212,7 @@ The page listens on your own computer only. Your writing goes to the model that 
 
 ```
 AGENTS.md        instructions for an AI agent (CLAUDE.md points to it)
+Start AI Copy Trainer.command / .cmd   double-click starters for macOS and Windows
 bin/trainer.mjs  the command line
 src/             engine (the loop and prompts), store (files), writer (models),
                  lint (the check), server (the page), notify, schedule
