@@ -76,7 +76,11 @@ function printLearned(item) {
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const a = args(rest);
-  const fileText = () => (a.file ? store.read(String(a.file)) : undefined);
+  const readFile = (file) => {
+    if (!fs.existsSync(String(file))) throw new Error(`No file at ${file}.`);
+    return store.read(String(file));
+  };
+  const fileText = () => (a.file ? readFile(a.file) : undefined);
   const note = typeof a.note === 'string' ? a.note : undefined;
 
   switch (cmd) {
@@ -169,7 +173,7 @@ async function main() {
       break;
     }
     case 'check': {
-      const text = store.read(String(a._[0]));
+      const text = readFile(a._[0]);
       const found = lint(text);
       if (!found.length) console.log('Mechanical pass clean. The sentence shapes in rules/anti-ai-writing.md still need a read.');
       for (const f of found) console.log(`${f.kind}: ${f.term} (${f.count}). ${f.fix}`);
