@@ -66,6 +66,11 @@
     </div>
     <div id="tab-log" hidden><pre id="l-text"></pre></div>
     <div id="tab-export" hidden>
+      <h2>In Claude Code, Codex or any agent</h2>
+      <p class="hint">Paste this into the agent&#39;s instruction file: <code>CLAUDE.md</code> for Claude Code (put it in <code>~/.claude/CLAUDE.md</code> to use it in every project), <code>AGENTS.md</code> for Codex and most other agents. It points at your voice rules and the anti-AI writing rules, so the agent loads the current version every session. From the command line: <code>node bin/trainer.mjs connect --into ~/.claude/CLAUDE.md</code></p>
+      <textarea class="mono" id="c-text" readonly aria-label="Block for CLAUDE.md or AGENTS.md" style="min-height:220px"></textarea>
+      <div class="row"><button class="primary" id="c-copy">Copy</button></div>
+      <h2 style="margin-top:34px">In ChatGPT, Claude or Gemini</h2>
       <p class="hint">Your rules as one prompt. Paste it into a Claude Project&#39;s instructions, a custom GPT, a Gemini Gem, or any tool that takes instructions, and that tool writes like you too. Copy it again after your rules change.</p>
       <textarea class="mono" id="x-text" readonly aria-label="Your rules as one prompt"></textarea>
       <div class="row"><button class="primary" id="x-copy">Copy</button><button id="x-save">Save as voice/PROMPT.md</button></div>
@@ -155,6 +160,7 @@
     }
     $('l-text').textContent = state.log;
     $('x-text').value = state.prompt || '';
+    $('c-text').value = state.connect || '';
     $('x-size').textContent = !state.prompt ? '' : state.prompt.length.toLocaleString() + ' characters.' +
       (state.prompt.length > 8000 ? ' That is over the 8,000 a custom GPT\u2019s instructions box holds. For a GPT, save it as voice/PROMPT.md and upload the file as knowledge.' : '');
     renderDrafts();
@@ -299,12 +305,14 @@
     addFiles(e.dataTransfer.files);
   });
 
-  $('x-copy').addEventListener('click', function () {
-    var t = $('x-text');
-    var done = function () { say('Copied. Paste it into your AI tool\u2019s instructions.'); setTimeout(function () { say(''); }, 3000); };
+  function copyFrom(id, message) {
+    var t = $(id);
+    var done = function () { say(message); setTimeout(function () { say(''); }, 3000); };
     if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(done, function () { t.select(); document.execCommand('copy'); done(); });
     else { t.select(); document.execCommand('copy'); done(); }
-  });
+  }
+  $('x-copy').addEventListener('click', function () { copyFrom('x-text', 'Copied. Paste it into your AI tool\u2019s instructions.'); });
+  $('c-copy').addEventListener('click', function () { copyFrom('c-text', 'Copied. Paste it into CLAUDE.md or AGENTS.md.'); });
   $('x-save').addEventListener('click', async function () {
     var r = await api('/api/export', {}, 'Saving');
     say('Saved to ' + r.file);

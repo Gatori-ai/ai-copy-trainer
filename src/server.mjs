@@ -74,6 +74,7 @@ export function createServer({ complete } = {}) {
       log: read(p.log()),
       topics: read(p.topics()),
       prompt: store.hasFoundation() ? engine.exportPrompt().text : '',
+      connect: engine.connectBlock({ kind: 'claude' }),
     }),
     'POST /api/export': async () => engine.exportPrompt({ save: true }),
     'POST /api/setup': async (b) => {

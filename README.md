@@ -43,6 +43,27 @@ The agent interviews you, collects your samples, writes your rules and gives you
 
 **Use your rules in ChatGPT, Claude or Gemini.** Once your rules exist, the **Use anywhere** tab on the page gives you one prompt with a Copy button. Paste it into a Claude Project's instructions, a custom GPT or a Gemini Gem, and that tool writes like you too. From the command line: `node bin/trainer.mjs export` writes the same prompt to `voice/PROMPT.md`.
 
+**Make every agent session write like you.** One command adds a short block to the instruction file your agent reads, pointing at your voice rules and the anti-AI writing rules:
+
+```
+node bin/trainer.mjs connect --into ~/.claude/CLAUDE.md
+```
+
+That one is Claude Code in every project; the first session asks to allow the import. Use a project's own `CLAUDE.md` for one project, or an `AGENTS.md` for Codex and most other agents. The block points at the files, so each session gets your newest rules. Run it again any time; it replaces its own block. The same block is on the page's **Use anywhere** tab.
+
+```
+<!-- ai-copy-trainer:start -->
+## Writing in my voice
+
+Before writing anything a reader will see (posts, emails, pages, captions, scripts), follow my voice rules and the anti-AI writing rules. My voice rules win any conflict between the two.
+
+@/path/to/ai-copy-trainer/voice/VOICE.md
+@/path/to/ai-copy-trainer/rules/anti-ai-writing.md
+
+If the text of these two files is not already in your context, read them before writing: ...
+<!-- ai-copy-trainer:end -->
+```
+
 ## How it learns
 
 <p align="center">
@@ -53,7 +74,7 @@ The agent interviews you, collects your samples, writes your rules and gives you
 </p>
 
 1. **Foundation.** Your context and 10 to 20 pieces of your writing go in. `voice/VOICE.md` comes out, with a quote from your writing behind each rule.
-2. **Draft.** A piece is written from the rules, your context and the drafts you already approved. A mechanical check catches the habits that mark writing as machine-made.
+2. **Draft.** A piece is written from the rules, your context and the drafts you already approved, following the anti-AI writing rules in [`rules/anti-ai-writing.md`](rules/anti-ai-writing.md). A mechanical check catches what a string search can find.
 3. **Feedback.** Your edits and notes are compared with the draft. Changes that would apply to future pieces become rule changes. Each one is recorded in `voice/LOG.md` with the draft that caused it.
 4. **Daily.** One new draft per day, rotating through your formats, taking the next idea from `voice/topics.md`.
 
@@ -90,6 +111,7 @@ Other ways to be notified:
 | `node bin/trainer.mjs daily` | Today's draft, once per day, with a notification |
 | `node bin/trainer.mjs schedule install` and `remove` | The daily job |
 | `node bin/trainer.mjs check some-text.md` | Check any text against the rules |
+| `node bin/trainer.mjs connect --into <file>` | Add a block to a `CLAUDE.md` or `AGENTS.md` that points at your voice rules and the anti-AI writing rules (without `--into`, prints it) |
 | `node bin/trainer.mjs export` | Write `voice/PROMPT.md`: your rules as one prompt for any AI tool (`--print` sends it to the screen) |
 | `node bin/trainer.mjs status` | Where things stand, as JSON |
 
@@ -115,7 +137,7 @@ voice/
   config.json    formats, daily time, writer, notifications
 ```
 
-`voice/VOICE.md` is plain text. Load it, with `rules/ai-tells.md`, in any other tool that writes for you.
+`voice/VOICE.md` is plain text. Load it, with `rules/anti-ai-writing.md`, in any other tool that writes for you: `trainer connect` for agents, `trainer export` for chat tools.
 
 The page listens on your own computer only. Your writing goes to the model that writes the drafts and nowhere else. The Speak buttons, shown in browsers that offer dictation, send your voice to the browser's own speech service (Google's, in Chrome) to turn it into text. `voice/` is listed in `.gitignore`, so your writing stays out of this repository and out of any fork of it. To keep a history of your rules, put `voice/` in a private repository of its own, or point `VOICE_HOME` at a folder that already is one.
 
@@ -127,7 +149,7 @@ bin/trainer.mjs  the command line
 src/             engine (the loop and prompts), store (files), writer (models),
                  lint (the check), server (the page), notify, schedule
 web/             the page, the about page, the Gatori Ink styles
-rules/           the shipped list of AI tells
+rules/           the anti-AI writing rules (anti-ai-writing.md) and their word list
 templates/       starting files for a new voice folder, and the formats
 demo/            the sample person and canned writer behind "trainer demo"
 assets/          banners, the loop diagram, the demo GIF

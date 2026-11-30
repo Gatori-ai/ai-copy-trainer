@@ -25,7 +25,7 @@ Work from the files. Everything you need is in this folder, and everything you l
 | `voice/drafts/` | Every draft, as JSON, with its status and what it taught | You |
 | `voice/LOG.md` | Every rule change, newest first, with the draft that caused it | You |
 | `voice/topics.md` | Their queue of ideas for daily drafts | They do |
-| `rules/ai-tells.md` | Habits that mark writing as machine-made. Always banned | Shipped with the project |
+| `rules/anti-ai-writing.md` | The anti-AI writing rules: habits that mark writing as machine-made, and what reads as a person | Shipped with the project |
 
 ## When the person starts a session
 
@@ -47,6 +47,7 @@ Run `node bin/trainer.mjs status` (or look at the files, if you cannot run comma
 6. Ask which formats the daily draft should rotate through and at what time. Set `formats` and `daily.time` in `voice/config.json`.
 7. Run **Draft** once so they see the rules at work, then **Feedback**.
 8. Set up the daily draft (see Daily).
+9. Ask which agents they write with, and connect them (see "Using the rules elsewhere").
 
 ## Draft
 
@@ -54,10 +55,10 @@ Command: `node bin/trainer.mjs draft --format <id> --topic "<topic>"`. Leave out
 
 Writing a draft yourself, in a chat with no shell:
 
-1. Read `voice/VOICE.md`, `rules/ai-tells.md` and `voice/context.md` before the first word.
+1. Read `voice/VOICE.md`, `rules/anti-ai-writing.md` and `voice/context.md` before the first word.
 2. Read the last few accepted drafts in `voice/drafts/`. They are the best evidence of the voice.
 3. Write in the voice from the first word. A rule under "Learned from edits" wins over an older rule.
-4. Check the draft twice. Mechanical pass: the punctuation, words and phrases in `rules/ai-tells.md`, plus "Words I never use". Reading pass: every sentence against the sentence shapes in that file.
+4. Check the draft twice. Mechanical pass: the punctuation, words and phrases in `rules/anti-ai-writing.md`, plus "Words I never use". Reading pass: every sentence against the sentence shapes in that file.
 5. Use only facts found in the context or the samples. Mark a missing fact as `[FILL IN: ...]`.
 6. Save the draft to `voice/drafts/` with status `pending`, then show it.
 
@@ -76,7 +77,7 @@ Turning feedback into rules yourself:
 1. Compare the draft with their version line by line. Their edit is the ground truth.
 2. A change becomes a rule only when it would apply to future pieces: a word they swapped out, a sentence shape they broke up, an opening they cut. A change to the facts of this one piece is no rule.
 3. Sharpen an existing rule before adding a new one. Remove a rule their edit contradicts.
-4. A word they deleted and would never say goes under "Words I never use" in backticks. Something from the AI tells that they put back goes under "Allowed exceptions" in backticks.
+4. A word they deleted and would never say goes under "Words I never use" in backticks. Something from the anti-AI writing rules that they put back goes under "Allowed exceptions" in backticks.
 5. Write one line per change at the top of `voice/LOG.md`, naming the draft.
 6. Update the draft file: status, final text, their note, the lessons.
 
@@ -94,27 +95,27 @@ One new draft every day, and a message that says it is ready.
 
 ## Using the rules elsewhere
 
-`voice/VOICE.md` and `rules/ai-tells.md` are plain files. Any other project or agent that writes for this person loads both before drafting. For a tool that cannot read this folder (a Claude Project, a custom GPT, a Gemini Gem), run `node bin/trainer.mjs export`: it writes both into `voice/PROMPT.md` as one prompt to paste into that tool's instructions. Offer this once the rules have settled after the first week of feedback. To check any text mechanically: `node bin/trainer.mjs check <file>`.
+`voice/VOICE.md` and `rules/anti-ai-writing.md` are plain files. Any other project or agent that writes for this person loads both before drafting. `node bin/trainer.mjs connect --into <file>` writes a block into a `CLAUDE.md` or `AGENTS.md` that points at both: `~/.claude/CLAUDE.md` covers Claude Code in every project, a project's own file covers that project. The block points at the files, so each session gets the newest rules; running it again replaces the block in place. For a tool that cannot read files (a Claude Project, a custom GPT, a Gemini Gem), run `node bin/trainer.mjs export`: it writes both into `voice/PROMPT.md` as one prompt to paste into that tool's instructions. Offer this once the rules have settled after the first week of feedback. To check any text mechanically: `node bin/trainer.mjs check <file>`.
 
 ## Boundaries
 
 - Publish nothing. This project writes drafts; the person posts them.
 - Keep their samples and drafts in this folder. Send them nowhere except the model that writes the drafts.
-- Change `rules/ai-tells.md` only when they ask. Their personal exceptions belong in `voice/VOICE.md`.
+- Change `rules/anti-ai-writing.md` only when they ask. Their personal exceptions belong in `voice/VOICE.md`.
 
 ## Working on the code
 
 | Path | What it is |
 |---|---|
 | `bin/trainer.mjs` | The command line. One `case` per command |
-| `src/engine.mjs` | The four steps: `foundation`, `draft`, `feedback`, `daily`, plus `exportPrompt`. All prompts live here |
+| `src/engine.mjs` | The four steps: `foundation`, `draft`, `feedback`, `daily`, plus `exportPrompt` and `connectBlock`. All prompts live here |
 | `src/store.mjs` | Every read and write of `voice/`. `applyOps` changes `VOICE.md` one rule line at a time |
 | `src/writer.mjs` | Sends a prompt to a model: a custom command, `claude`, `codex`, or the Claude API |
-| `src/lint.mjs` | The mechanical check against `rules/ai-tells.json` and the person's own bans |
+| `src/lint.mjs` | The mechanical check against `rules/anti-ai-writing.json` and the person's own bans |
 | `src/server.mjs` | The local page's server and JSON routes. Listens on 127.0.0.1 only |
 | `src/notify.mjs`, `src/schedule.mjs` | The "draft is ready" message and the daily job |
 | `web/index.html`, `web/about.html`, `web/ink.css` | The page, the about page, the Gatori Ink styles |
-| `rules/` | The shipped list of AI tells, as prose (`.md`) and as data (`.json`). Keep the two in step |
+| `rules/` | The anti-AI writing rules as prose (`anti-ai-writing.md`) and as data (`anti-ai-writing.json`). Keep the two in step. `ai-tells.md` only points older voice files at the new name |
 | `templates/` | Starting files for a new `voice/` folder, and the list of formats |
 | `demo/` | A sample person and a canned writer for `trainer demo` and for recording `assets/demo.gif` |
 | `assets/` | Banners, the loop diagram, the demo GIF. Sources in `assets/src/` |
@@ -124,7 +125,7 @@ Rules for changes:
 
 - Run `npm test` before and after. Every step in `engine.mjs` takes a `complete` function, so tests never call a model.
 - The base install has no dependencies. Keep it that way; the Claude API SDK is optional.
-- HTML files are ASCII with entities. Copy a reader sees follows `rules/ai-tells.md`.
+- HTML files are ASCII with entities. Copy a reader sees follows `rules/anti-ai-writing.md`.
 - Colors and type come from `web/ink.css`. Add no new colors.
 - To try a change by hand without touching anyone's rules: `node bin/trainer.mjs demo`, or set `VOICE_HOME` to a scratch folder.
 - To add a format, add an entry to `templates/formats.json`. To add a command, add a `case` in `bin/trainer.mjs` and a line in its help text, in `README.md` and in this file.
